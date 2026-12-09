@@ -1,0 +1,39 @@
+name: Deploy Kas Pastinya
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ekstrak KasPastinya.zip
+        run: |
+          mkdir _site
+          unzip -q KasPastinya.zip -d _site
+          if [ ! -f _site/index.html ]; then
+            d=$(dirname "$(find _site -name index.html | head -n1)")
+            mv "$d" /tmp/app && rm -rf _site && mv /tmp/app _site
+          fi
+          ls _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: d
+        uses: actions/deploy-pages@v4
